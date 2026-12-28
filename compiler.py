@@ -144,7 +144,7 @@ data = json.load(io.BytesIO(raw))
 width = max(len(point) for point in data["trace"])
 names = FIELDS[:width] + [f"extra_{i}" for i in range(len(FIELDS), width)]
 
-os.mkdir(f"{HEX}/")
+os.makedirs(HEX, exist_ok=True)
 with open(f"{HEX}/{HEX}.csv", "w", newline="", encoding="utf-8") as f:
     writer = csv.writer(f)
     writer.writerow(["utc"] + names)
