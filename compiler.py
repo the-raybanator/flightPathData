@@ -6,32 +6,42 @@ import tarfile
 from datetime import datetime, timezone
 import os
 import subprocess
+import glob
 
 
 def fetch_data():
     os.makedirs(path, exist_ok=True)
 
-    date = f"v{year}.{month:02d}.{day:02d}-planes-readsb-prod-0"
-    url = f"https://github.com/adsblol/globe_history_{year}/releases/download/{date}/{date}.tar"
+    # most days end in "prod-0", some older ones in "prod-0tmp"
+    for suffix in ("prod-0", "prod-0tmp"):
+        date = f"v{year}.{month:02d}.{day:02d}-planes-readsb-{suffix}"
+        url = f"https://github.com/adsblol/globe_history_{year}/releases/download/{date}/{date}.tar"
+
+        # -I asks only for the file's headers, nothing is downloaded
+        test = subprocess.run(["curl.exe", "-I", "-L", "-f", f"{url}.aa"],
+                              capture_output=True)   # hides the output
+        if test.returncode == 0:
+            break                       # found the right name
+        if test.returncode != 22:       # not a "no such file" error
+            raise SystemExit("Could not connect, please run again")
+    else:
+        raise SystemExit("No data found for this date")
 
     # highly unlikely that there will be more than 4 parts
     # if so, just add on "ae", "af", "ag" .. to the tuple below
-
     for part in ("aa", "ab", "ac", "ad"):
-        # -I asks only for the file's headers, nothing is downloaded
         check = subprocess.run(["curl.exe", "-I", "-L", "-f", f"{url}.{part}"],
-                            cwd=path, capture_output=True)   # hides the output
+                               capture_output=True)
 
         if check.returncode == 22 and part != "aa":
             break                       # no more parts
-
-        if check.returncode != 0:       # if there isn't ANY data for that day
-            raise SystemExit(f"Could not get .{part} for this date")
+        if check.returncode != 0:
+            raise SystemExit(f"Could not get .{part}, please run again")
 
         print(f"Downloading .{part}...")
         result = subprocess.run(["curl.exe", "-L", "-f", "-O", f"{url}.{part}"],
                                 cwd=path)
-        
+
         if result.returncode != 0:      # if check passed, but download fails
             raise SystemExit(f"Download of .{part} failed, please run again")
 
@@ -55,11 +65,7 @@ os.chdir(path)
 print("If you don't know the code, leave it blank")
 HEX = input("ENTER PLANE HEX CODE: ").lower()
 
-# Put this script in the same folder as the downloaded parts
-PARTS = [
-    f"v{year}.{month:02d}.{day:02d}-planes-readsb-prod-0.tar.aa",
-    f"v{year}.{month:02d}.{day:02d}-planes-readsb-prod-0.tar.ab",
-]
+PARTS = sorted(glob.glob("*.tar.a?"))
 
 # Order of the values inside each point of the trace
 FIELDS = [

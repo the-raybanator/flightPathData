@@ -73,12 +73,6 @@ In the map, drag the slider (left is the start, right is the end) or press the l
 - Long straight stretches usually mean missing data, not the real path.
 - If there were several flights that day, they are all joined into one route.
 
-## Known limitations
-
-- Only `.aa` and `.ab` are read. A third part (`.ac`) is downloaded but ignored, and days with only `.aa` will fail.
-- Running the same aircraft and date twice fails with `FileExistsError`. Delete or rename the `<hex>` folder first.
-- Only releases ending in `prod-0` are fetched. Some older days use other names, such as `prod-0tmp`.
-
 ## CSV columns
 
 | Column | Meaning |
