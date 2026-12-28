@@ -52,6 +52,7 @@ if not os.path.isfile(f"{path}/done"):
 
 os.chdir(path)
 
+print("If you don't know the code, leave it blank")
 HEX = input("ENTER PLANE HEX CODE: ").lower()
 
 # Put this script in the same folder as the downloaded parts
@@ -84,12 +85,50 @@ class Joined:
 
 
 def find_trace():
+    if not HEX:
+        return find_hex()
+
     wanted = f"trace_full_{HEX}.json"
     with tarfile.open(fileobj=Joined(PARTS), mode="r|") as tar:
         for member in tar:
             if member.name.endswith(wanted):
                 return tar.extractfile(member).read()
-    raise SystemExit(f"{wanted} is not in this archive")
+    print(f"{wanted} is not in this archive")
+    return find_hex()
+    
+
+def find_hex():
+    global HEX
+
+    print("[OPTIONAL] Try finding HEX code by registration code")
+    proceed = input("Proceed? (y/n): ").lower().strip()    
+    if proceed != "y":
+        raise SystemExit("Unable to retrieve plane data")
+
+    print("Attempting to find hex using registration code...")
+    registration = input("Enter registration code: ")
+    wanted = registration.upper().encode()
+    counter = 0
+    
+    with tarfile.open(fileobj=Joined(PARTS), mode="r|") as tar:
+        for member in tar:
+            if "trace_full_" not in member.name:
+                continue
+
+            counter += 1
+            if counter % 1000 == 0:
+                print(f"Checked {counter} flights...")
+
+            raw = tar.extractfile(member).read()
+            if raw[:2] == b"\x1f\x8b":
+                raw = gzip.decompress(raw)
+            if wanted in raw:
+                HEX = member.name.split("trace_full_")[1].removesuffix(".json")
+                print("Found:", HEX)
+                return raw
+
+    raise SystemExit("Unable to retrieve plane data")
+
 
 raw = find_trace()
 if raw[:2] == b"\x1f\x8b":  # gzip-compressed

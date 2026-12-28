@@ -1,6 +1,7 @@
 # this code analyzes the flight data csv made in compiler.py, then maps the path
 
 import pandas as pd
+import numpy as np
 import os
 
 import json
@@ -36,6 +37,14 @@ with open("route.kml", "w") as f:
 STEP_SIZE = 10      # points moved per arrow key press
 
 df = pd.read_csv(CSV).dropna(subset=["lat", "lon"])
+
+'''Longitude jumps from +180 to -180 at the antimeridian (in the Pacific),
+which makes the flat map draw the line the long way around the world.
+np.unwrap fixes this: if longitude changes by more than 180 degrees between
+two points, it adds or subtracts 360 so the line takes the shorter way.'''
+
+df["lon"] = np.degrees(np.unwrap(np.radians(df["lon"]))) 
+
 points = df[["lat", "lon"]].values.tolist()
 times = df["utc"].str[11:19].tolist()
 
