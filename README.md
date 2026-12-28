@@ -14,7 +14,33 @@ Downloads one day of flight history from [adsb.lol](https://www.adsb.lol), pulls
 python compiler.py
 ```
 
-Enter the day, month and year (dates are in **UTC**), and the aircraft's 6-character hex code in lowercase.
+Enter the year, month and day (dates are in **UTC**), then the aircraft's 6-character hex code.
+
+## Finding a hex code by registration
+
+If you don't know the hex code, press Enter at the hex prompt (or enter one that isn't found). The script then offers to search by registration:
+
+```
+Enter the date in numbers, to get flight data:
+Year: 2026
+Month: 7
+Day: 27
+ENTER PLANE HEX CODE:
+trace_full_.json is not in this archive
+[OPTIONAL] Try finding HEX code by registration code
+Proceed? (y/n): y
+Attempting to find hex using registration code...
+Enter registration code: f-wulr
+Checked 1000 flights...
+Checked 2000 flights...
+...
+```
+
+- The registration can be typed in upper or lower case.
+- The search opens every aircraft's file, so it can take several minutes. The counter shows it is still running (it counts aircraft files, not individual flights).
+- When it finds a match, it prints the hex code. Note it down and enter it directly next time.
+- Press Ctrl + C to cancel.
+- If nothing is found, check the date and the registration.
 
 ## What it does
 
