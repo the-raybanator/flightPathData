@@ -18,15 +18,22 @@ def fetch_data():
     # if so, just add on "ae", "af", "ag" .. to the tuple below
 
     for part in ("aa", "ab", "ac", "ad"):
+        # -I asks only for the file's headers, nothing is downloaded
+        check = subprocess.run(["curl.exe", "-I", "-L", "-f", f"{url}.{part}"],
+                            cwd=path, capture_output=True)   # hides the output
+
+        if check.returncode == 22 and part != "aa":
+            break                       # no more parts
+
+        if check.returncode != 0:       # if there isn't ANY data for that day
+            raise SystemExit(f"Could not get .{part} for this date")
+
+        print(f"Downloading .{part}...")
         result = subprocess.run(["curl.exe", "-L", "-f", "-O", f"{url}.{part}"],
                                 cwd=path)
         
-        if result.returncode == 22:
-            if part == "aa":
-                print("No data for this date")
-                open(f"{path}/error", "w").close()
-                return
-            break      # normal end of the parts, so carry on to "done"
+        if result.returncode != 0:      # if check passed, but download fails
+            raise SystemExit(f"Download of .{part} failed, please run again")
 
     # creates a blank "done" file, to confirm that everything got downloaded
     open(f"{path}/done", "w").close()
