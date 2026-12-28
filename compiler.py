@@ -1,0 +1,104 @@
+import csv
+import gzip
+import io
+import json
+import tarfile
+from datetime import datetime, timezone
+import os
+import subprocess
+
+
+def fetch_data():
+    os.makedirs(path, exist_ok=True)
+
+    date = f"v{year}.{month:02d}.{day:02d}-planes-readsb-prod-0"
+    url = f"https://github.com/adsblol/globe_history_{year}/releases/download/{date}/{date}.tar"
+
+    # highly unlikely that there will be more than 4 parts
+    # if so, just add on "ae", "af", "ag" .. to the tuple below
+
+    for part in ("aa", "ab", "ac", "ad"):
+        result = subprocess.run(["curl.exe", "-L", "-f", "-O", f"{url}.{part}"],
+                                cwd=path)
+        
+        if result.returncode == 22:
+            if part == "aa":
+                print("No data for this date")
+                open(f"{path}/error", "w").close()
+                return
+            break      # normal end of the parts, so carry on to "done"
+
+    # creates a blank "done" file, to confirm that everything got downloaded
+    open(f"{path}/done", "w").close()
+
+
+print("Enter the date in numbers, to get flight data: ")
+
+year = int(input("Year: "))
+month = int(input("Month: "))
+day = int(input("Day: "))
+
+path = f"data/{year}{month:02d}{day:02d}"
+
+if not os.path.isfile(f"{path}/done"):
+    fetch_data()
+
+os.chdir(path)
+
+HEX = input("ENTER 6 DIGIT UNIQUE PLANE CODE: ").lower()
+
+# Put this script in the same folder as the downloaded parts
+PARTS = [
+    f"v{year}.{month:02d}.{day:02d}-planes-readsb-prod-0.tar.aa",
+    f"v{year}.{month:02d}.{day:02d}-planes-readsb-prod-0.tar.ab",
+]
+
+# Order of the values inside each point of the trace
+FIELDS = [
+    "seconds_after_start", "lat", "lon", "alt_ft", "gs_kt", "track_deg",
+    "flags", "vs_fpm", "details", "source", "geom_alt_ft", "geom_vs_fpm",
+    "ias_kt", "roll_deg",
+]
+
+
+class Joined:
+    """Reads the split parts one after another, as if they were one file."""
+
+    def __init__(self, paths):
+        self.files = [open(p, "rb") for p in paths]
+
+    def read(self, size):
+        while self.files:
+            chunk = self.files[0].read(size)
+            if chunk:
+                return chunk
+            self.files.pop(0).close()
+        return b""
+
+
+def find_trace():
+    wanted = f"trace_full_{HEX}.json"
+    with tarfile.open(fileobj=Joined(PARTS), mode="r|") as tar:
+        for member in tar:
+            if member.name.endswith(wanted):
+                return tar.extractfile(member).read()
+    raise SystemExit(f"{wanted} is not in this archive")
+
+raw = find_trace()
+if raw[:2] == b"\x1f\x8b":  # gzip-compressed
+    raw = gzip.decompress(raw)
+data = json.load(io.BytesIO(raw))
+
+width = max(len(point) for point in data["trace"])
+names = FIELDS[:width] + [f"extra_{i}" for i in range(len(FIELDS), width)]
+
+with open(f"{HEX}.csv", "w", newline="", encoding="utf-8") as f:
+    writer = csv.writer(f)
+    writer.writerow(["utc"] + names)
+    for point in data["trace"]:
+        when = datetime.fromtimestamp(data["timestamp"] + point[0], timezone.utc)
+        # every value is kept; the nested "details" block stays as JSON text
+        values = [json.dumps(v) if isinstance(v, dict) else v for v in point]
+        writer.writerow([when.isoformat()] + values)
+
+print(f"Wrote {len(data['trace'])} rows to {HEX}.csv")
