@@ -117,7 +117,7 @@ def find_hex():
 
             counter += 1
             if counter % 1000 == 0:
-                print(f"Checked {counter} flights...")
+                print(f"Checked {counter} aircrafts...")
 
             raw = tar.extractfile(member).read()
             if raw[:2] == b"\x1f\x8b":
