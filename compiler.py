@@ -52,7 +52,7 @@ if not os.path.isfile(f"{path}/done"):
 
 os.chdir(path)
 
-HEX = input("ENTER 6 DIGIT UNIQUE PLANE CODE: ").lower()
+HEX = input("ENTER PLANE HEX CODE: ").lower()
 
 # Put this script in the same folder as the downloaded parts
 PARTS = [
@@ -99,7 +99,8 @@ data = json.load(io.BytesIO(raw))
 width = max(len(point) for point in data["trace"])
 names = FIELDS[:width] + [f"extra_{i}" for i in range(len(FIELDS), width)]
 
-with open(f"{HEX}.csv", "w", newline="", encoding="utf-8") as f:
+os.mkdir(f"{HEX}/")
+with open(f"{HEX}/{HEX}.csv", "w", newline="", encoding="utf-8") as f:
     writer = csv.writer(f)
     writer.writerow(["utc"] + names)
     for point in data["trace"]:

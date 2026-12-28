@@ -1,3 +1,5 @@
+# this code analyzes the flight data csv made in compiler.py, then maps the path
+
 import pandas as pd
 import os
 
@@ -10,10 +12,12 @@ year = int(input("Year: "))
 month = int(input("Month: "))
 day = int(input("Day: "))
 
-path = f"data/{year}{month}{day}"
+HEX = input("ENTER PLANE HEX CODE: ").lower()
+
+path = f"data/{year}{month:02d}{day:02d}/{HEX}"
 os.chdir(path)
 
-CSV = "c07fb1.csv"  # your file name
+CSV = f"{HEX}.csv"  # your file name
 
 df = pd.read_csv(CSV)   # your file name
 df["alt"] = pd.to_numeric(df["geom_alt_ft"], errors="coerce") * 0.3048   # metres
